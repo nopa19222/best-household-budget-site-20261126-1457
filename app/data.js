@@ -266,6 +266,38 @@ export function totalBudgeted(state) {
   return Object.values(state.budgets).reduce((s, v) => s + v, 0);
 }
 
+/** Days in a "YYYY-MM" month (Gregorian calendar). */
+export function daysInMonth(ym) {
+  const [y, m] = ym.split('-').map(Number);
+  return new Date(Date.UTC(y, m, 0)).getUTCDate();
+}
+
+/**
+ * Spending pace for a month: how far through the month we are versus how
+ * much of the planned budget is already spent. All money is integer cents,
+ * so the comparison never drifts. `today` is an optional "YYYY-MM-DD"
+ * override (defaults to the real today, so tests can pin it). For a finished
+ * month the pace is 100% (the whole month has elapsed); for a future month
+ * it is 0%. `deltaCents` is spent minus expected: negative means under pace.
+ */
+export function spendingPace(state, ym, today) {
+  const days = daysInMonth(ym);
+  const now = today || (() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  })();
+  const currentYm = now.slice(0, 7);
+  const elapsed = ym < currentYm ? days : ym > currentYm ? 0 : Math.min(Number(now.slice(8, 10)), days);
+  const budgeted = totalBudgeted(state);
+  const { expense } = totalsForMonth(state, ym);
+  const timePct = Math.round((elapsed / days) * 100);
+  const spentPct = budgeted > 0 ? Math.round((expense / budgeted) * 100) : 0;
+  const expectedCents = budgeted > 0 ? Math.round((budgeted * elapsed) / days) : 0;
+  const deltaCents = expense - expectedCents;
+  const status = budgeted <= 0 ? 'no-budget' : deltaCents <= 0 ? 'on-track' : 'over-pace';
+  return { days, elapsed, timePct, spentPct, budgeted, expense, expectedCents, deltaCents, status };
+}
+
 export function monthsWithData(state) {
   const set = new Set(state.transactions.map((t) => t.date.slice(0, 7)));
   return [...set].sort();

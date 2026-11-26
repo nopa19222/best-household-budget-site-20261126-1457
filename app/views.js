@@ -4,6 +4,7 @@
 import {
   EXPENSE_CATEGORIES, INCOME_CATEGORIES, spendingByCategory,
   totalsForMonth, transactionsForMonth, totalBudgeted, monthsWithData,
+  spendingPace,
 } from './data.js';
 import { money, moneyShort, monthLabel, monthShort, dateLabel, lastMonths } from './format.js';
 import { donutChart, incomeExpenseBars, share } from './charts.js';
@@ -51,6 +52,16 @@ export function renderDashboard(state, month) {
   const remainingCls = totals.remaining >= 0 ? 'good' : 'bad';
   const spentPct = budgeted > 0 ? Math.round((totals.expense / budgeted) * 100) : 0;
 
+  // Spending pace: days elapsed in the month vs share of budget spent.
+  const pace = spendingPace(state, month);
+  const paceBarCls = pace.status === 'over-pace' ? 'bar over' : pace.spentPct >= 85 ? 'bar near' : 'bar';
+  const paceTone = pace.status === 'over-pace' ? 'negative' : pace.status === 'on-track' ? 'positive' : 'muted';
+  const paceText = pace.status === 'no-budget'
+    ? 'No monthly budget set yet — set limits on the Budget page to track your pace.'
+    : pace.status === 'on-track'
+      ? `On track — ${money(Math.max(0, -pace.deltaCents))} under the pace for this point in the month.`
+      : `Over pace — ${money(pace.deltaCents)} ahead of where the budget should be by now.`;
+
   return `
   <div class="page-head">
     <div>
@@ -68,6 +79,15 @@ export function renderDashboard(state, month) {
     <div class="card stat ${remainingCls}"><div class="stat-label">Left to spend</div><div class="stat-value">${money(totals.remaining)}</div><div class="stat-note">${totals.remaining >= 0 ? 'On track this month' : 'Spending is ahead of income'}</div></div>
     <div class="card stat"><div class="stat-label">Saved this month</div><div class="stat-value">${rate}%</div><div class="stat-note">of income not spent (${money(totals.remaining)})</div></div>
   </div>
+
+  <section class="card" aria-labelledby="pace-h" style="margin-bottom:16px">
+    <h2 id="pace-h">Spending pace</h2>
+    <div class="progress-row"><span>Day ${pace.elapsed} of ${pace.days} in ${monthLabel(month)}</span><span><b>${pace.timePct}%</b> of the month gone</span></div>
+    <div class="bar" role="progressbar" aria-valuenow="${pace.timePct}" aria-valuemin="0" aria-valuemax="100" aria-label="Share of month elapsed"><span style="width:${pace.timePct}%"></span></div>
+    <div class="progress-row" style="margin-top:10px"><span>Budget spent so far</span><span><b>${money(pace.expense)}</b> of ${money(pace.budgeted)} · ${pace.spentPct}%</span></div>
+    <div class="${paceBarCls}" role="progressbar" aria-valuenow="${Math.min(pace.spentPct, 100)}" aria-valuemin="0" aria-valuemax="100" aria-label="Share of budget spent"><span style="width:${Math.min(pace.spentPct, 100)}%"></span></div>
+    <p class="small ${paceTone}" style="margin:10px 0 0">${paceText} Expected spending by today: ${money(pace.expectedCents)}.</p>
+  </section>
 
   <div class="grid two-col">
     <section class="card" aria-labelledby="spending-h">
@@ -323,6 +343,15 @@ export function renderReports(state, month) {
     .filter((t) => t.type === 'expense' && months.some((ym) => t.date.startsWith(ym)))
     .sort((a, b) => b.amountCents - a.amountCents)[0];
 
+  // Month over month: latest month in the window vs the one before it.
+  const latest = series[series.length - 1];
+  const prev = series[series.length - 2];
+  const pctChange = (now, before) => (before > 0 ? Math.round(((now - before) / before) * 100) : null);
+  const momIncome = pctChange(latest.income, prev.income);
+  const momExpense = pctChange(latest.expense, prev.expense);
+  const momKept = latest.remaining - prev.remaining;
+  const signed = (n) => (n === null ? '—' : `${n >= 0 ? '+' : ''}${n}%`);
+
   return `
   <div class="page-head">
     <div>
@@ -347,6 +376,14 @@ export function renderReports(state, month) {
         ${series.map((m, i) => `<tr><td>${monthLabel(months[i])}</td><td class="num positive">${money(m.income)}</td><td class="num">${money(m.expense)}</td><td class="num ${m.remaining >= 0 ? 'positive' : 'negative'}">${money(m.remaining)}</td><td class="num hide-mobile">${m.income > 0 ? `${Math.round((m.remaining / m.income) * 100)}%` : '—'}</td></tr>`).join('')}
       </tbody>
     </table>
+  </section>
+
+  <section class="card" aria-labelledby="mom-h" style="margin-bottom:16px">
+    <h2 id="mom-h">Month over month — ${monthLabel(months[months.length - 1])} vs ${monthLabel(months[months.length - 2])}</h2>
+    <div class="kv"><span>Income</span><b class="num ${momIncome === null ? '' : momIncome >= 0 ? 'positive' : 'negative'}">${money(latest.income)} (${signed(momIncome)} vs last month)</b></div>
+    <div class="kv"><span>Spending</span><b class="num ${momExpense === null ? '' : momExpense <= 0 ? 'positive' : 'negative'}">${money(latest.expense)} (${signed(momExpense)} vs last month)</b></div>
+    <div class="kv"><span>Kept</span><b class="num ${momKept >= 0 ? 'positive' : 'negative'}">${money(latest.remaining)} (${momKept >= 0 ? '+' : '−'}${money(Math.abs(momKept))} vs last month)</b></div>
+    <p class="small muted" style="margin-top:10px">${momExpense !== null && momExpense < 0 ? `Spending fell ${-momExpense}% from last month — the household kept ${money(momKept)} more than in ${monthShort(months[months.length - 2])}.` : momExpense !== null ? `Spending rose ${momExpense}% from last month. Check the categories above to see what drove it.` : 'No previous month to compare with yet.'}</p>
   </section>
 
   <div class="grid two-col">
