@@ -3,46 +3,41 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Marlow Household Budget — Know where every dollar goes</title>
-<meta name="description" content="A household budget planner for the Marlow family: track income and spending, set category budgets, save toward goals, and see monthly reports. All data stays in your browser.">
-<link rel="stylesheet" href="style.css">
+<title>Hearth Ledger — Household Budget</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./style.css">
 </head>
 <body>
-<header class="site-header">
-  <div class="wrap header-inner">
-    <a class="brand" href="#/">
-      <span class="brand-mark" aria-hidden="true">$</span>
-      <span class="brand-text"><strong>Marlow Budget</strong><small>Household money, in plain sight</small></span>
-    </a>
-    <nav class="main-nav" aria-label="Sections">
-      <a href="#/" data-route="">Dashboard</a>
-      <a href="#/transactions" data-route="transactions">Transactions</a>
-      <a href="#/budget" data-route="budget">Budget</a>
-      <a href="#/goals" data-route="goals">Goals</a>
-      <a href="#/reports" data-route="reports">Reports</a>
-    </nav>
-    <div class="header-month">
-      <button id="month-prev" type="button" aria-label="Previous month">&larr;</button>
-      <span id="month-label" aria-live="polite">November 2026</span>
-      <button id="month-next" type="button" aria-label="Next month">&rarr;</button>
+<header class="topbar">
+  <div class="brand">
+    <svg class="brand-mark" viewBox="0 0 40 40" width="40" height="40" aria-hidden="true"><path d="M20 4 4 18h4v16h10v-9h4v9h10V18h4L20 4z" fill="#f4ead2"/><path d="M20 4 4 18h4v16h10v-9h4v9h10V18h4L20 4z" fill="none" stroke="#1e4d38" stroke-width="2"/></svg>
+    <div>
+      <h1>Hearth Ledger</h1>
+      <p class="tagline">A household budget that adds up</p>
     </div>
   </div>
+  <nav class="mainnav" aria-label="Sections">
+    <a href="#/dashboard" data-route="dashboard">Dashboard</a>
+    <a href="#/transactions" data-route="transactions">Transactions</a>
+    <a href="#/budgets" data-route="budgets">Budgets</a>
+    <a href="#/goals" data-route="goals">Goals</a>
+    <a href="#/reports" data-route="reports">Reports</a>
+  </nav>
 </header>
-
-<main id="view" class="wrap" aria-live="polite"></main>
-
-<footer class="site-footer">
-  <div class="wrap footer-inner">
-    <p><strong>Marlow Budget</strong> is a demo household budget planner. Your figures are stored only in this browser (localStorage) — nothing is sent anywhere.</p>
-    <p>
-      <button id="reset-demo" type="button" class="link-button">Restore example data</button>
-      &middot;
-      <button id="clear-all" type="button" class="link-button">Clear all my data</button>
-    </p>
-    <p class="fineprint">Example household: Maya &amp; Tom Marlow, two kids, one dog. Figures are in US dollars.</p>
-  </div>
+<main id="app">
+  <section id="view-dashboard" class="view"></section>
+  <section id="view-transactions" class="view" hidden></section>
+  <section id="view-budgets" class="view" hidden></section>
+  <section id="view-goals" class="view" hidden></section>
+  <section id="view-reports" class="view" hidden></section>
+</main>
+<footer class="foot">
+  <p>Hearth Ledger keeps every figure on your own device — the data lives in this browser only, and nothing is sent anywhere.</p>
+  <p>
+    <button id="reset-demo" type="button" class="btn">Restore demo data</button>
+    <button id="clear-all" type="button" class="btn danger">Clear everything</button>
+  </p>
 </footer>
-
-<script type="module" src="main.js"></script>
+<script type="module" src="./main.js"></script>
 </body>
 </html>

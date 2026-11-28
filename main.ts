@@ -1,33 +1,26 @@
-// Marlow Budget — make.fun program entrypoint (program/v1).
-//
-// Copies app/ and screenshots/ into the output directory and writes
-// /output/dossier.json with buildDossier from vendor/makefun-frontend.ts.
-// Outside the grader, MAKEFUN_OUTPUT_DIR stands in for /output.
+// Hearth Ledger: a household budget site, handed in as plain static files.
+// main.ts copies app/ and screenshots/ from beside this file to the output
+// directory and writes dossier.json with the kit's vendored library, which
+// the scorer rebuilds to check the dossier matches byte for byte.
 
-import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-frontend.ts';
 
-const repoRoot = dirname(fileURLToPath(import.meta.url));
-const outDir = process.env.MAKEFUN_OUTPUT_DIR || '/output';
+const here = fileURLToPath(new URL('.', import.meta.url));
+const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
-// The gate's caps for this competition: app/ at most 993 files and 16 MiB,
-// screenshots at most 4 files of 256 KiB each, dossier text at most 160 KiB.
-const caps = {
-  text_max_bytes: 163840,
-  screenshots: { max: 4, max_bytes: 256 * 1024 },
-  app_max_files: 993,
-  app_max_bytes: 16 * 1024 * 1024,
-  app_path_max_bytes: 1000,
-};
+mkdirSync(out, { recursive: true });
+cpSync(join(here, 'app'), join(out, 'app'), { recursive: true });
+mkdirSync(join(out, 'screenshots'), { recursive: true });
+if (existsSync(join(here, 'screenshots'))) {
+  cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
+}
 
-rmSync(outDir, { recursive: true, force: true });
-mkdirSync(outDir, { recursive: true });
-cpSync(join(repoRoot, 'app'), join(outDir, 'app'), { recursive: true });
-cpSync(join(repoRoot, 'screenshots'), join(outDir, 'screenshots'), { recursive: true });
-
-const dossier = buildDossier(outDir, caps);
-writeFileSync(join(outDir, 'dossier.json'), dossier);
-
-console.log(`wrote ${outDir}/dossier.json (${dossier.length} bytes)`);
+// Caps from the kit's gate: at most 4 screenshots of 256 KiB each, app/
+// under 993 files and 16 MiB, and the dossier text under 163,840 bytes.
+writeFileSync(
+  join(out, 'dossier.json'),
+  buildDossier(out, { text_max_bytes: 163840, screenshots: { max: 4, max_bytes: 262144 }, app_max_files: 993, app_max_bytes: 16777216 }),
+);
